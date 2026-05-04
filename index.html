@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Setup — demystified</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#F5F0E8; font-family:system-ui,-apple-system,sans-serif; color:#1a1108; min-height:100vh; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+.fu { animation:fadeUp 0.3s ease forwards; }
+.si { animation:slideIn 0.25s ease forwards; }
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#C4A460;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState } = React;
+
+const OR="#F5853F", RD="#D94F2A", GR="#0D9E6E", GD="#C4A460";
+const PU="#7C5CBF", BL="#2A7ED4", DK="#1a1108";
+const CA="#fffcf7", BD="#e8ddd0";
+
+// ── Timeframes data ───────────────────────────────────────────
+const TIMEFRAMES = [
+  {
+    id:"weekly", icon:"📅", label:"Weekly Chart", color:PU, badge:"Big Picture",
+    question:"Is the stock in an uptrend, downtrend, or ranging?",
+    what:"The weekly chart shows months of price history in a single view. Each candle represents one full trading week. This is where you establish overall direction and identify major support and resistance levels that the whole market respects.",
+    lookFor:["Overall trend direction — is price making higher highs and higher lows (uptrend) or lower lows (downtrend)?","Major support zones — price levels where the stock has bounced multiple times","Major resistance zones — price levels where the stock has reversed or stalled","Long-term moving averages (50-week, 200-week) acting as dynamic support or resistance"],
+    rule:"Never trade against the weekly trend. If the weekly chart is in a clear downtrend, buying Calls is fighting the tide. Align with the bigger picture first.",
+    when:"Start here. Check your weekly chart before you look at anything else. This sets the context for every decision below it.",
+    analogy:"Like checking the weather forecast for the whole week before planning your day. If a storm is coming all week, your daily plans need to account for it.",
+  },
+  {
+    id:"daily", icon:"📆", label:"Daily Chart", color:OR, badge:"Trade Setup",
+    question:"Does a valid setup exist? Where are the key levels?",
+    what:"The daily chart is where most trade ideas are born. Each candle is one full trading day. You are looking for a setup — a specific pattern or condition that signals a high-probability move is forming.",
+    lookFor:["Trend confirmation — is the daily trend aligned with the weekly?","Key support and resistance levels closer to the current price","Chart patterns — flags, triangles, breakouts, pullbacks to moving averages","The 20, 50, and 200-day moving averages and how price interacts with them","Volume — is it rising on up days or down days?"],
+    rule:"If you do not see a clear setup on the daily chart, there is no trade. Do not manufacture a reason to enter. Wait for clarity.",
+    when:"After the weekly. This is where you decide whether a trade idea is worth pursuing at all.",
+    analogy:"Like planning your specific route for the day based on the weekly forecast. You know the general conditions — now you are mapping the actual path.",
+  },
+  {
+    id:"4hour", icon:"⏱️", label:"4-Hour Chart", color:GR, badge:"Momentum Check",
+    question:"Is momentum building in the direction of my trade?",
+    what:"The 4-hour chart fills the gap between the daily setup and your entry. Each candle is four hours of trading. It helps you see whether momentum is actually building in your trade direction, or whether the move is already exhausted.",
+    lookFor:["Is price moving in the direction of your daily setup, or pulling back?","Are you entering at a reasonable point — or chasing a move that already happened?","Shorter-term moving averages pointing in your direction","Consolidation patterns forming before a potential breakout"],
+    rule:"Use the 4-hour to confirm, not to find. If the daily says bullish and the 4-hour shows a healthy pullback to support — that is confirmation. If the 4-hour is already extended, wait.",
+    when:"After the daily setup is confirmed. Before the 1-hour entry refinement.",
+    analogy:"Like checking traffic before you leave the house. The route is planned — now you are checking whether the road is clear.",
+  },
+  {
+    id:"1hour", icon:"🕐", label:"1-Hour Chart", color:GD, badge:"Entry Zone",
+    question:"Where exactly is my entry zone?",
+    what:"The 1-hour chart is where you sharpen your entry. Each candle is 60 minutes. By this point you know the trend (weekly), the setup (daily), and the momentum (4-hour). Now you are identifying the specific price level that will trigger your entry.",
+    lookFor:["Price approaching a key level from the daily or 4-hour chart","A bullish or bearish candle pattern confirming the level is holding","A clean risk/reward setup — entry, stop, and target all defined","Volume picking up as price tests your entry level"],
+    rule:"Your entry should be at a defined level with a clear reason. 'The stock looks like it's going up' is not an entry. 'Price pulled back to the 50-day MA and is showing a reversal candle on the 1-hour' is an entry.",
+    when:"After the 4-hour confirms momentum. This is your final check before execution.",
+    analogy:"Like turning onto your street. The whole journey brought you here — now you are parking precisely.",
+  },
+  {
+    id:"15min", icon:"⚡", label:"15-Min / 5-Min Chart", color:RD, badge:"Precise Timing",
+    question:"Is this the exact moment to enter?",
+    what:"The 15-minute and 5-minute charts are for execution timing only — not analysis. Everything you need to know about whether to trade was answered on the higher timeframes. These short charts confirm that the moment to place your order has arrived.",
+    lookFor:["A bullish or bearish candle closing in your direction at the entry level","Momentum candles — strong, full-bodied with little wick","Avoid entering into a candle already extended — wait for a pullback or new candle","On 5-min: confirm the same directional move the 15-min shows"],
+    rule:"Do not use 5-minute charts to make trade decisions. Use them only to time your entry after all higher timeframes agree. Traders who rely only on 5-minute charts often fight the bigger trend.",
+    when:"Only after all higher timeframes align. This is your trigger — not your analysis.",
+    analogy:"Like pressing the gas pedal at a green light. The decision to drive this route was made long before this moment. You are simply executing.",
+  },
+];
+
+// ── Entry Signals data ────────────────────────────────────────
+const SIGNALS = [
+  {
+    id:"pullback", icon:"📉", label:"Pullback to Support", color:GR, badge:"High Probability",
+    what:"A pullback to support is when a stock in an uptrend temporarily dips back down to a key level — then resumes moving up. This is one of the highest-probability entry patterns because you are buying strength at a discount.",
+    howToSpot:"The stock has been trending up on the daily. Price pulls back to a moving average (20-day, 50-day) or a previous resistance level that has now become support. You see a bullish reversal candle forming at that level.",
+    rule:"Wait for the candle to CLOSE before entering. A wick touching support is not confirmation — a full candle closing above it is.",
+    example:"Stock has been climbing for weeks. It pulls back to the 50-day MA. On the 1-hour chart you see a strong green candle closing above the MA. That is your entry signal.",
+    green:"Strong bounce candle · High volume on the reversal · Aligns with weekly uptrend",
+    red:"Candle closes below support · Low volume on the bounce · Weekly trend is down",
+  },
+  {
+    id:"breakout", icon:"🚀", label:"Breakout Above Resistance", color:OR, badge:"Momentum Entry",
+    what:"A breakout happens when price pushes through a resistance level it has tested multiple times and finally closes above it. This signals that buyers have overwhelmed sellers and a new leg up may be starting.",
+    howToSpot:"Identify a price level the stock has touched and reversed from at least twice before. Watch for price to approach that level again — this time with rising volume. A strong candle closing above it is the signal.",
+    rule:"Volume is non-negotiable on a breakout. A breakout on low volume is likely a false breakout — price often snaps back below the level. High volume confirms conviction.",
+    example:"Stock has rejected $52 three times over two months. It approaches $52 again with noticeably higher volume. A strong daily candle closes at $52.80. That is your breakout entry.",
+    green:"High volume on the breakout candle · Clean close above the level · Daily and weekly aligned",
+    red:"Low volume breakout · Long upper wick (rejection) · Broad market selling off",
+  },
+  {
+    id:"bounce", icon:"🏀", label:"Moving Average Bounce", color:PU, badge:"Trend Continuation",
+    what:"In a strong uptrend, stocks will often pull back to their key moving averages and bounce. The moving average acts like a floor — buyers step in every time the stock dips to that level.",
+    howToSpot:"The stock is above its 20-day or 50-day moving average and has been for a while. Price dips down to touch the MA. On the 1-hour chart, look for a reversal candle or series of small candles tightening near the MA before a move up.",
+    rule:"The longer a stock has been respecting a moving average, the more reliable the bounce. A stock that has bounced off the 50-day five times is telling you that level matters to the market.",
+    example:"Stock has respected its 20-day MA for three months. It dips to touch the 20-day again. On the 4-hour chart you see price stall and form a tight range near the MA. Then a strong candle breaks upward. That is your bounce entry.",
+    green:"Clean touch of the MA without closing below · Bounce candle is strong and full-bodied · Volume rises on the bounce",
+    red:"Price closes below the MA · MA is flattening or turning down · Multiple failed bounces recently",
+  },
+  {
+    id:"consolidation", icon:"🔲", label:"Consolidation Breakout", color:GD, badge:"Coiled Energy",
+    what:"After a strong move, stocks often enter a tight consolidation — a period of low volatility where price coils in a narrow range. This energy builds until the stock breaks out in one direction, often sharply.",
+    howToSpot:"Look for a stock that has made a strong move and then entered a sideways range for several days or weeks. The range gets tighter over time. Watch for a breakout above the range high (bullish) or below the range low (bearish).",
+    rule:"The tighter and longer the consolidation, the more powerful the breakout tends to be. A stock that has been coiling in a 3% range for three weeks has a lot of compressed energy.",
+    example:"Stock rallies from $45 to $55, then consolidates between $53 and $56 for two weeks. Volume dries up. Then a big green candle breaks above $56 on high volume. That is your consolidation breakout entry.",
+    green:"Volume expands on the breakout · Consolidation had multiple tests of the high · Clear level to define your stop",
+    red:"Breakout on low volume · Too many failed breakout attempts · Very wide range (not tight consolidation)",
+  },
+];
+
+// ── Risk Management data ──────────────────────────────────────
+const RISK_RULES = [
+  {
+    icon:"💼", title:"The 2–5% Rule", color:OR,
+    what:"Never risk more than 2–5% of your total trading account on a single trade. This is the foundation of position sizing and the single most important rule for long-term survival in options trading.",
+    why:"Options can go to zero. If you put 20% of your account in one trade and it expires worthless, you need a 25% gain just to get back to where you started. Small position sizes let you stay in the game through losing streaks.",
+    example:"Account size: $10,000. Max risk per trade at 2%: $200. If you buy a Call at $1.30 × 100 = $130, that is 1.3% of your account. That is a well-sized trade.",
+    rule:"Calculate your max loss before you enter. If the contract expires worthless, how much do you lose? That number should never exceed 5% of your account.",
+  },
+  {
+    icon:"🛑", title:"Setting Your Stop Loss", color:RD,
+    what:"A stop loss is the price at which you will exit the trade to prevent further loss. For options buyers, this is typically a percentage of the premium paid — for example, exiting if the contract loses 50% of its value.",
+    why:"Options decay with time. A trade that is not working needs to be cut — not held and hoped. The longer you hold a losing options trade, the faster Theta eats away at whatever value remains.",
+    example:"You buy a Call for $1.30. Your stop loss is at 50% of premium = $0.65. If the contract drops to $0.65, you exit. You lose $65 per contract — not $130. This is discipline.",
+    rule:"Set your stop loss BEFORE you enter the trade. Not after. Decide the number when you are calm and logical — not when you are watching the position bleed.",
+  },
+  {
+    icon:"⚖️", title:"Risk/Reward Ratio", color:GR,
+    what:"The risk/reward ratio compares how much you stand to lose versus how much you stand to gain. A 1:2 ratio means for every $1 you risk, you are targeting $2 in profit. Never enter a trade where the reward does not justify the risk.",
+    why:"Even if you are right only 40% of the time, a consistent 1:2 risk/reward ratio can make you profitable overall. The math works in your favor when you let winners run and cut losers quickly.",
+    example:"You risk $100 on a trade (50% stop on a $200 contract). Your target is $200 profit (contract doubles). That is a 1:2 ratio. This trade is worth taking.",
+    rule:"Minimum 1:2 risk/reward before entering any trade. Calculate your target and your stop BEFORE you enter. If you can't see where the stock is going and why, there is no trade.",
+  },
+  {
+    icon:"🗓️", title:"Time in the Trade", color:PU,
+    what:"Options decay with time. If your trade is not working within a reasonable timeframe, exiting early preserves capital. A trade that has used half its time and has not moved in your direction should be re-evaluated.",
+    why:"Holding a losing trade to expiration hoping for a recovery is one of the most common and costly mistakes beginners make. Theta accelerates in the final weeks — the longer you wait, the less your contract is worth even if the stock finally moves.",
+    example:"You buy a Call with 35 days to expiration. After 2 weeks, the stock has not moved in your direction and the contract has lost 30% of its value. Exit, take the partial loss, and wait for a cleaner setup.",
+    rule:"If a trade has used 50% of its time with no movement in your direction, seriously consider exiting. Do not let a manageable loss become a total loss.",
+  },
+];
+
+// ── Exit Strategy data ────────────────────────────────────────
+const EXIT_RULES = [
+  {
+    icon:"🎯", title:"Set a Profit Target Before You Enter", color:GR, badge:"Take Profit",
+    what:"Define where you will take profit before you enter the trade. This prevents greed from turning a winning trade into a losing one. A common target for options is 50–100% gain on the premium paid.",
+    rule:"50% gain rule: if you paid $1.30 for a contract and it is now worth $1.95, that is a 50% gain — a very solid options trade. Many experienced traders take full or partial profit at 50%.",
+    example:"You buy a Call at $1.30. Your target: sell at $2.60 (100% gain) or $1.95 (50% gain). When the contract hits your target, you sell. You do not wait for more.",
+    warning:"Holding for 'just a little more' is how winners become losers. The stock can reverse fast. Take your profit when your target is hit.",
+  },
+  {
+    icon:"🛑", title:"Know Your Stop Before You Enter", color:RD, badge:"Cut Losses",
+    what:"A stop loss on an options trade is typically expressed as a percentage of premium paid. The most common levels are 25%, 50%, or a hard dollar amount based on your position size rule.",
+    rule:"Decide your stop when you are calm — before the trade. The moment you are in a losing trade, emotions take over. Your pre-set stop is the only thing that keeps discipline intact.",
+    example:"You buy a contract for $1.30. Stop is at 50% of premium = $0.65. Contract drops to $0.65. You exit immediately. Loss is $65 per contract. You protected $65 and live to trade another day.",
+    warning:"Moving your stop loss further away because the trade is not working is one of the most dangerous habits in trading. The stop exists for a reason. Honor it.",
+  },
+  {
+    icon:"⏰", title:"Time-Based Exit", color:PU, badge:"Expiration Risk",
+    what:"If a trade has not worked within a reasonable timeframe, exit before Theta destroys the remaining value. As a rule, do not hold an options contract into the final 2 weeks before expiration unless it is solidly in the money.",
+    rule:"With 14 or fewer days to expiration, Theta decay accelerates sharply. A contract that has not worked in 3 weeks will lose value even faster in the final 2 weeks — even if the stock barely moves.",
+    example:"You bought a 35-day Call. 21 days have passed. The stock has not moved. The contract has lost 40% of its value. Exit now. Holding 14 more days while Theta accelerates will likely result in a near-total loss.",
+    warning:"Expiration is a hard deadline, not a soft one. Options that expire out of the money go to zero. There is no recovery after expiration.",
+  },
+  {
+    icon:"📊", title:"Partial Exits and Scaling Out", color:OR, badge:"Advanced Move",
+    what:"Instead of exiting your full position at once, you can sell a portion at your target and let the rest run. This locks in profit on part of the trade while giving the remaining contracts room to gain more.",
+    rule:"Sell 50% of your position at your first target. Move your stop on the remaining position to breakeven (your entry price). Now the remaining trade is risk-free — it either gains more or exits at zero profit.",
+    example:"You bought 4 contracts at $1.30. Stock moves up, contracts are now worth $2.60. Sell 2 contracts at $2.60 — profit locked. Move stop on remaining 2 contracts to $1.30 (your entry). Now you have banked profit and the rest costs you nothing.",
+    warning:"Partial exits are more advanced. If managing multiple positions feels overwhelming, start by exiting full positions at your target. Simplicity is a skill too.",
+  },
+];
+
+// ── Expert data ───────────────────────────────────────────────
+const EXPERTS = [
+  {
+    id:"dominique",
+    name:"Dominique",
+    initial:"D",
+    color:OR,
+    role:"Options Trading Expert",
+    intro:"Dominique's approach is built around discipline and rules-based trading. She uses a specific set of criteria — the pre-trade checklist — to evaluate every trade before entering. Her system removes emotion from the decision and replaces it with process.",
+    tips:[
+      {icon:"📡", title:"Delta 0.40–0.60 Only", body:"Stay near at-the-money. This range gives you a contract that responds well to stock movement without overpaying for deep ITM or gambling on deep OTM. Delta 0.50 is your baseline."},
+      {icon:"⏳", title:"30+ Days to Expiration", body:"Always give your trade time to breathe. Buying contracts with less than 30 days to expiration puts Theta heavily against you from day one. The minimum is 30 days — more is better."},
+      {icon:"🔢", title:"Theta Must Be Under 50% of Delta", body:"If your Theta is eating more than 50% of your Delta daily, time is working against you too hard. Example: Delta 0.50, Theta should be no more than 0.025. Check this before every entry."},
+      {icon:"💼", title:"2–5% of Portfolio Per Trade", body:"No single trade should risk more than 5% of your account. Under 2% is conservative and clean. Over 5% is a red flag — reduce your position size."},
+      {icon:"📋", title:"Run the Checklist Every Time", body:"Every trade gets evaluated on the same 5 questions before entry. No exceptions. Discipline in the setup is what separates consistent traders from emotional ones."},
+    ],
+  },
+  {
+    id:"sheereen",
+    name:"Sheereen",
+    initial:"S",
+    color:GR,
+    role:"Expert Trader",
+    intro:"Sheereen's trading insights and expert tips will be added here. Her key rules, favorite setups, and approach to the market will be featured in this section.",
+    tips:[
+      {icon:"💡", title:"Tip 1 — Coming Soon", body:"Sheereen's first key trading tip will be added here once her content is confirmed."},
+      {icon:"💡", title:"Tip 2 — Coming Soon", body:"Sheereen's second key trading tip will be added here once her content is confirmed."},
+      {icon:"💡", title:"Tip 3 — Coming Soon", body:"Sheereen's third key trading tip will be added here once her content is confirmed."},
+    ],
+  },
+  {
+    id:"laila",
+    name:"Laila",
+    initial:"L",
+    color:PU,
+    role:"Expert Trader",
+    intro:"Laila's trading insights and expert tips will be added here. Her key rules, favorite setups, and approach to the market will be featured in this section.",
+    tips:[
+      {icon:"💡", title:"Tip 1 — Coming Soon", body:"Laila's first key trading tip will be added here once her content is confirmed."},
+      {icon:"💡", title:"Tip 2 — Coming Soon", body:"Laila's second key trading tip will be added here once her content is confirmed."},
+      {icon:"💡", title:"Tip 3 — Coming Soon", body:"Laila's third key trading tip will be added here once her content is confirmed."},
+    ],
+  },
+];
+
+// ── Shared components ─────────────────────────────────────────
+
+function NextBtn({ label, onClick }) {
+  return (
+    <button onClick={onClick} style={{background:OR,border:"none",borderRadius:"999px",padding:"10px 26px",color:"#fff",fontWeight:"700",fontSize:"0.82rem",letterSpacing:"0.06em",cursor:"pointer",display:"flex",alignItems:"center",gap:"6px",margin:"24px auto 0"}}>
+      {label} →
+    </button>
+  );
+}
+
+function DarkCallout({ eyebrow, children }) {
+  return (
+    <div style={{background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"12px",padding:"16px 20px",marginBottom:"16px"}}>
+      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"8px"}}>{eyebrow}</div>
+      <div style={{fontSize:"0.88rem",color:"#e8ddd0",lineHeight:"1.7"}}>{children}</div>
+    </div>
+  );
+}
+
+function RuleBox({ rule }) {
+  return (
+    <div style={{background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"6px"}}>⚡ The Rule</div>
+      <div style={{fontSize:"0.78rem",lineHeight:"1.65",color:"#e8ddd0"}}>{rule}</div>
+    </div>
+  );
+}
+
+function SectionLabel({ label, sub }) {
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"12px",paddingBottom:"8px",borderBottom:"2px solid #e8ddd033"}}>
+      <div style={{width:"3px",height:"22px",background:OR,borderRadius:"2px"}}/>
+      <div>
+        <div style={{fontWeight:"700",fontSize:"0.88rem",color:DK}}>{label}</div>
+        {sub && <div style={{fontSize:"0.72rem",color:"#8a7560"}}>{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ChecklistBridge() {
+  return (
+    <div style={{marginTop:"20px",background:"linear-gradient(130deg,#1a1108,#2c1d0e)",borderRadius:"14px",padding:"20px 22px",display:"flex",alignItems:"center",gap:"16px",flexWrap:"wrap"}}>
+      <div style={{fontSize:"1.8rem",flexShrink:0}}>📋</div>
+      <div style={{flex:1}}>
+        <div style={{fontSize:"0.65rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55",marginBottom:"5px"}}>Ready to put this into practice?</div>
+        <div style={{fontFamily:"Georgia,serif",fontSize:"1rem",color:"#fff",marginBottom:"5px"}}>Use the Pre-Trade Checklist before every trade.</div>
+        <div style={{fontSize:"0.78rem",color:"#d4a87a",lineHeight:"1.55"}}>The checklist walks you through 5 questions to evaluate a specific trade before you enter — Delta, Theta, expiration, and more.</div>
+      </div>
+      <a href="https://pre-trade-checklist.vercel.app/" target="_blank" rel="noopener noreferrer" style={{flexShrink:0,background:OR,borderRadius:"999px",padding:"10px 22px",fontWeight:"700",fontSize:"0.8rem",color:"#fff",letterSpacing:"0.06em",whiteSpace:"nowrap",textDecoration:"none",display:"inline-block"}}>
+        Open Checklist →
+      </a>
+    </div>
+  );
+}
+
+// ── Tab 1: Chart Timeframes ───────────────────────────────────
+function Tab1({ onNext }) {
+  const [open, setOpen] = useState(null);
+  function toggle(id) { setOpen(prev => prev === id ? null : id); }
+  return (
+    <div className="fu">
+      <DarkCallout eyebrow="How to read charts">
+        Before entering any trade, start with the <strong style={{color:"#fff"}}>big picture</strong> and zoom in from there. Each timeframe answers a different question — and they should all agree before you act.
+      </DarkCallout>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"10px",marginBottom:"18px"}}>
+        {[
+          {n:"1",title:"Start wide",desc:"Weekly and daily set the trend and context. Never skip these.",color:PU},
+          {n:"2",title:"Confirm momentum",desc:"The 4-hour confirms a move is building in your direction.",color:OR},
+          {n:"3",title:"Time your entry",desc:"1-hour and 15-min tell you exactly when to pull the trigger.",color:GR},
+        ].map(s => (
+          <div key={s.n} style={{background:CA,border:"1px solid "+BD,borderRadius:"10px",padding:"14px",borderTop:"3px solid "+s.color}}>
+            <div style={{width:"24px",height:"24px",borderRadius:"50%",background:s.color,color:"#fff",fontWeight:"700",fontSize:"0.78rem",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"8px"}}>{s.n}</div>
+            <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK,marginBottom:"4px"}}>{s.title}</div>
+            <div style={{fontSize:"0.72rem",color:"#5a4535",lineHeight:"1.5"}}>{s.desc}</div>
+          </div>
+        ))}
+      </div>
+
+      <SectionLabel label="🪜 The Timeframe Ladder" sub="Click each timeframe to expand — see what to look for and when to use it." />
+
+      <div style={{position:"relative"}}>
+        <div style={{position:"absolute",left:"22px",top:"20px",bottom:"20px",width:"2px",background:"linear-gradient(to bottom,"+PU+","+OR+","+GR+","+GD+","+RD+")",opacity:0.2,borderRadius:"2px",zIndex:0}}/>
+        {TIMEFRAMES.map((tf, idx) => {
+          const isOpen = open === tf.id;
+          return (
+            <div key={tf.id} style={{position:"relative",zIndex:1,marginBottom:"8px"}}>
+              <div onClick={() => toggle(tf.id)} style={{display:"flex",alignItems:"center",gap:"12px",padding:"14px 16px",cursor:"pointer",background:isOpen?"#fffcf7":CA,border:"1px solid "+(isOpen?tf.color:BD),borderRadius:isOpen?"12px 12px 0 0":"12px",borderLeft:"4px solid "+tf.color,transition:"all 0.15s"}}>
+                <div style={{width:"28px",height:"28px",borderRadius:"50%",background:tf.color,color:"#fff",fontWeight:"700",fontSize:"0.78rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{idx+1}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{display:"flex",alignItems:"center",gap:"8px",flexWrap:"wrap",marginBottom:"3px"}}>
+                    <span style={{fontWeight:"700",fontSize:"0.92rem",color:DK}}>{tf.icon} {tf.label}</span>
+                    <span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:tf.color+"18",color:tf.color,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase"}}>{tf.badge}</span>
+                  </div>
+                  <div style={{fontSize:"0.75rem",color:"#8a7560",fontStyle:"italic"}}>"{tf.question}"</div>
+                </div>
+                <span style={{color:"#8a7560",fontSize:"13px",flexShrink:0,transition:"transform 0.2s",transform:isOpen?"rotate(180deg)":"rotate(0deg)"}}>▼</span>
+              </div>
+              {isOpen && (
+                <div className="fu" style={{border:"1px solid "+tf.color,borderTop:"none",borderRadius:"0 0 12px 12px",overflow:"hidden",background:CA}}>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0"}}>
+                    <div style={{padding:"16px",borderRight:"1px solid "+BD}}>
+                      <div style={{background:"#f7f0e6",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+                        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>📖 What this chart shows you</div>
+                        <div style={{fontSize:"0.8rem",lineHeight:"1.65",color:"#3d2e1e"}}>{tf.what}</div>
+                      </div>
+                      <div style={{background:"#fff4eb",borderRadius:"8px",padding:"11px 13px"}}>
+                        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:OR,marginBottom:"6px"}}>🧠 Analogy</div>
+                        <div style={{fontSize:"0.8rem",lineHeight:"1.65",color:"#3d2e1e",fontStyle:"italic"}}>{tf.analogy}</div>
+                      </div>
+                    </div>
+                    <div style={{padding:"16px"}}>
+                      <div style={{marginBottom:"10px"}}>
+                        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"8px"}}>🔍 What to look for</div>
+                        {tf.lookFor.map((item, i) => (
+                          <div key={i} style={{display:"flex",gap:"8px",alignItems:"flex-start",marginBottom:"6px"}}>
+                            <div style={{width:"6px",height:"6px",borderRadius:"50%",background:tf.color,marginTop:"5px",flexShrink:0}}/>
+                            <div style={{fontSize:"0.77rem",color:"#3d2e1e",lineHeight:"1.55"}}>{item}</div>
+                          </div>
+                        ))}
+                      </div>
+                      <RuleBox rule={tf.rule}/>
+                      <div style={{background:"#e8faf3",borderRadius:"8px",padding:"11px 13px"}}>
+                        <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#065f46",marginBottom:"6px"}}>⏰ When to use it</div>
+                        <div style={{fontSize:"0.78rem",lineHeight:"1.65",color:"#052e16"}}>{tf.when}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{marginTop:"16px",background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden"}}>
+        <div style={{background:"#f0e8da",padding:"12px 16px",borderBottom:"1px solid "+BD}}>
+          <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>📋 Quick Reference</div>
+          <div style={{fontSize:"0.72rem",color:"#8a7560",marginTop:"2px"}}>One question each timeframe answers</div>
+        </div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",minWidth:"480px"}}>
+            <thead>
+              <tr style={{background:"#f7f0e6"}}>
+                {["Timeframe","Purpose","The Question"].map(h=>(
+                  <th key={h} style={{padding:"9px 14px",fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:"#8a7560",textAlign:"left"}}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {TIMEFRAMES.map((tf,i)=>(
+                <tr key={tf.id} style={{borderBottom:"1px solid "+BD,background:i%2===0?"transparent":"#faf5ee"}}>
+                  <td style={{padding:"10px 14px",fontWeight:"700",fontSize:"0.85rem",color:DK}}>{tf.icon} {tf.label}</td>
+                  <td style={{padding:"10px 14px"}}><span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:tf.color+"18",color:tf.color,fontSize:"0.65rem",fontWeight:"700",textTransform:"uppercase",letterSpacing:"0.07em"}}>{tf.badge}</span></td>
+                  <td style={{padding:"10px 14px",fontSize:"0.78rem",color:"#3d2e1e",lineHeight:"1.4",fontStyle:"italic"}}>"{tf.question}"</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <NextBtn label="Next: Entry Signals" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ── Tab 2: Entry Signals ──────────────────────────────────────
+function Tab2({ onNext }) {
+  const [open, setOpen] = useState(null);
+  function toggle(id) { setOpen(prev => prev === id ? null : id); }
+  return (
+    <div className="fu">
+      <DarkCallout eyebrow="⚡ When to pull the trigger">
+        An entry signal is a specific, <strong style={{color:"#fff"}}>observable condition</strong> in the chart that tells you the right moment has arrived. A signal is not a feeling — it is a pattern you can see, define, and repeat.
+      </DarkCallout>
+
+      <div style={{background:"#fff4eb",border:"1px solid #fad0a8",borderRadius:"12px",padding:"14px 18px",marginBottom:"18px",display:"flex",gap:"12px",alignItems:"flex-start"}}>
+        <span style={{fontSize:"1.2rem",flexShrink:0}}>⚠️</span>
+        <div>
+          <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK,marginBottom:"4px"}}>Signals work best when timeframes agree</div>
+          <div style={{fontSize:"0.78rem",color:"#5a4535",lineHeight:"1.55"}}>An entry signal on the 1-hour chart is much stronger when the daily and weekly are also pointing in the same direction. A signal against the bigger trend is a low-probability trade.</div>
+        </div>
+      </div>
+
+      <SectionLabel label="📡 Entry Signal Patterns" sub="Click each pattern to see how to spot it, the rule, and what confirms or invalidates it." />
+
+      {SIGNALS.map((sig) => {
+        const isOpen = open === sig.id;
+        return (
+          <div key={sig.id} style={{border:"1px solid "+(isOpen?sig.color:BD),borderRadius:isOpen?"12px 12px 0 0":"12px",overflow:"hidden",marginBottom:"8px",background:CA}}>
+            <div onClick={() => toggle(sig.id)} style={{display:"flex",alignItems:"center",gap:"12px",padding:"14px 16px",cursor:"pointer",borderLeft:"4px solid "+sig.color,background:isOpen?"#fffcf7":CA,transition:"background 0.15s"}}>
+              <span style={{fontSize:"1.4rem",flexShrink:0}}>{sig.icon}</span>
+              <div style={{flex:1}}>
+                <div style={{display:"flex",alignItems:"center",gap:"8px",flexWrap:"wrap",marginBottom:"3px"}}>
+                  <span style={{fontWeight:"700",fontSize:"0.92rem",color:DK}}>{sig.label}</span>
+                  <span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:sig.color+"18",color:sig.color,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase"}}>{sig.badge}</span>
+                </div>
+                <div style={{fontSize:"0.75rem",color:"#8a7560"}}>{sig.what.substring(0,80)}…</div>
+              </div>
+              <span style={{color:"#8a7560",fontSize:"13px",flexShrink:0,transition:"transform 0.2s",transform:isOpen?"rotate(180deg)":"rotate(0deg)"}}>▼</span>
+            </div>
+            {isOpen && (
+              <div className="fu" style={{borderTop:"1px solid "+BD}}>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0"}}>
+                  <div style={{padding:"16px",borderRight:"1px solid "+BD}}>
+                    <div style={{background:"#f7f0e6",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+                      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>📖 What it is</div>
+                      <div style={{fontSize:"0.8rem",lineHeight:"1.65",color:"#3d2e1e"}}>{sig.what}</div>
+                    </div>
+                    <div style={{background:"#f7f0e6",borderRadius:"8px",padding:"11px 13px"}}>
+                      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"6px"}}>🔍 How to spot it</div>
+                      <div style={{fontSize:"0.8rem",lineHeight:"1.65",color:"#3d2e1e"}}>{sig.howToSpot}</div>
+                    </div>
+                  </div>
+                  <div style={{padding:"16px"}}>
+                    <RuleBox rule={sig.rule}/>
+                    <div style={{background:"#e8faf3",borderRadius:"8px",padding:"11px 13px",marginBottom:"10px"}}>
+                      <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#065f46",marginBottom:"6px"}}>📊 Example</div>
+                      <div style={{fontSize:"0.78rem",lineHeight:"1.65",color:"#052e16"}}>{sig.example}</div>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px"}}>
+                      <div style={{background:"#e8faf3",borderRadius:"8px",padding:"9px 11px"}}>
+                        <div style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:GR,marginBottom:"5px"}}>✅ Green flags</div>
+                        <div style={{fontSize:"0.72rem",color:"#052e16",lineHeight:"1.5"}}>{sig.green}</div>
+                      </div>
+                      <div style={{background:"#fff0ee",borderRadius:"8px",padding:"9px 11px"}}>
+                        <div style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase",color:RD,marginBottom:"5px"}}>🚩 Red flags</div>
+                        <div style={{fontSize:"0.72rem",color:"#5a1a1a",lineHeight:"1.5"}}>{sig.red}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      <NextBtn label="Next: Risk Management" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ── Tab 3: Risk Management ────────────────────────────────────
+function Tab3({ onNext }) {
+  return (
+    <div className="fu">
+      <DarkCallout eyebrow="🛡️ The foundation of survival">
+        Most traders focus on finding winning trades. The best traders focus on <strong style={{color:"#fff"}}>not losing big</strong>. Risk management is what keeps you in the game long enough for your edge to work.
+      </DarkCallout>
+
+      <SectionLabel label="📐 The Core Rules" sub="These apply to every single trade — no exceptions." />
+
+      <div style={{display:"flex",flexDirection:"column",gap:"12px",marginBottom:"20px"}}>
+        {RISK_RULES.map((rule, i) => (
+          <div key={i} style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",overflow:"hidden",borderLeft:"4px solid "+rule.color}}>
+            <div style={{padding:"16px 18px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"12px"}}>
+                <span style={{fontSize:"1.4rem"}}>{rule.icon}</span>
+                <div>
+                  <div style={{fontWeight:"700",fontSize:"0.95rem",color:DK}}>{rule.title}</div>
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
+                <div>
+                  <div style={{background:"#f7f0e6",borderRadius:"8px",padding:"11px 13px",marginBottom:"8px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"5px"}}>📖 What it means</div>
+                    <div style={{fontSize:"0.8rem",lineHeight:"1.6",color:"#3d2e1e"}}>{rule.what}</div>
+                  </div>
+                  <div style={{background:"#f7f0e6",borderRadius:"8px",padding:"11px 13px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#8a7560",marginBottom:"5px"}}>💡 Why it matters</div>
+                    <div style={{fontSize:"0.8rem",lineHeight:"1.6",color:"#3d2e1e"}}>{rule.why}</div>
+                  </div>
+                </div>
+                <div>
+                  <div style={{background:"#e8faf3",borderRadius:"8px",padding:"11px 13px",marginBottom:"8px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#065f46",marginBottom:"5px"}}>📊 Example</div>
+                    <div style={{fontSize:"0.78rem",lineHeight:"1.6",color:"#052e16"}}>{rule.example}</div>
+                  </div>
+                  <RuleBox rule={rule.rule}/>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Position size calculator visual */}
+      <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginBottom:"8px"}}>
+        <div style={{background:"#f0e8da",padding:"12px 16px",borderBottom:"1px solid "+BD}}>
+          <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>🧮 Position Size Quick Reference</div>
+          <div style={{fontSize:"0.72rem",color:"#8a7560",marginTop:"2px"}}>How much to risk at different account sizes — using the 2% rule</div>
+        </div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",minWidth:"400px"}}>
+            <thead>
+              <tr style={{background:"#f7f0e6"}}>
+                {["Account Size","2% Max Risk","5% Max Risk","Example Contract Cost"].map(h=>(
+                  <th key={h} style={{padding:"9px 14px",fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase",color:"#8a7560",textAlign:"left"}}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["$5,000","$100","$250","$100 = 1 contract at $1.00"],
+                ["$10,000","$200","$500","$130 = 1 contract at $1.30"],
+                ["$25,000","$500","$1,250","$500 = ~3–4 contracts"],
+                ["$50,000","$1,000","$2,500","$1,000 = ~7–8 contracts"],
+              ].map(([a,b,c,d],i)=>(
+                <tr key={i} style={{borderBottom:"1px solid "+BD,background:i%2===0?"transparent":"#faf5ee"}}>
+                  <td style={{padding:"10px 14px",fontWeight:"700",fontFamily:"Georgia,serif",color:DK}}>{a}</td>
+                  <td style={{padding:"10px 14px",fontWeight:"700",color:GR}}>{b}</td>
+                  <td style={{padding:"10px 14px",fontWeight:"700",color:GD}}>{c}</td>
+                  <td style={{padding:"10px 14px",fontSize:"0.75rem",color:"#5a4535"}}>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <NextBtn label="Next: Exit Strategy" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ── Tab 4: Exit Strategy ──────────────────────────────────────
+function Tab4({ onNext }) {
+  return (
+    <div className="fu">
+      <DarkCallout eyebrow="🚪 Know before you enter">
+        The best traders define their exit <strong style={{color:"#fff"}}>before they enter the trade</strong>. Where you will take profit. Where you will cut the loss. And when time runs out. All decided before emotions get involved.
+      </DarkCallout>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:"8px",marginBottom:"18px"}}>
+        {[
+          {label:"Define your profit target",icon:"🎯",color:GR},
+          {label:"Set your stop loss",icon:"🛑",color:RD},
+          {label:"Know your time limit",icon:"⏰",color:PU},
+          {label:"Plan for partial exits",icon:"📊",color:OR},
+        ].map(s=>(
+          <div key={s.label} style={{background:CA,border:"1px solid "+BD,borderRadius:"10px",padding:"12px 14px",display:"flex",alignItems:"center",gap:"10px",borderLeft:"3px solid "+s.color}}>
+            <span style={{fontSize:"1.1rem"}}>{s.icon}</span>
+            <span style={{fontWeight:"700",fontSize:"0.8rem",color:DK}}>{s.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <SectionLabel label="🚪 Exit Rules" sub="Each rule covers one exit scenario — build these into every trade before you enter." />
+
+      <div style={{display:"flex",flexDirection:"column",gap:"12px",marginBottom:"20px"}}>
+        {EXIT_RULES.map((rule, i) => (
+          <div key={i} style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",overflow:"hidden",borderLeft:"4px solid "+rule.color}}>
+            <div style={{padding:"16px 18px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"3px",flexWrap:"wrap"}}>
+                <span style={{fontSize:"1.3rem"}}>{rule.icon}</span>
+                <span style={{fontWeight:"700",fontSize:"0.95rem",color:DK}}>{rule.title}</span>
+                <span style={{display:"inline-block",padding:"2px 8px",borderRadius:"999px",background:rule.color+"18",color:rule.color,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.08em",textTransform:"uppercase"}}>{rule.badge}</span>
+              </div>
+              <div style={{fontSize:"0.8rem",color:"#8a7560",marginBottom:"14px",lineHeight:"1.5"}}>{rule.what}</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
+                <div>
+                  <RuleBox rule={rule.rule}/>
+                  <div style={{background:"#e8faf3",borderRadius:"8px",padding:"11px 13px"}}>
+                    <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:"#065f46",marginBottom:"5px"}}>📊 Example</div>
+                    <div style={{fontSize:"0.78rem",lineHeight:"1.6",color:"#052e16"}}>{rule.example}</div>
+                  </div>
+                </div>
+                <div style={{background:"#fff4eb",border:"1px solid #fad0a8",borderRadius:"8px",padding:"11px 13px",display:"flex",flexDirection:"column",justifyContent:"center"}}>
+                  <div style={{fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:OR,marginBottom:"6px"}}>⚠️ Watch out for</div>
+                  <div style={{fontSize:"0.78rem",color:"#6b4b28",lineHeight:"1.6"}}>{rule.warning}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Exit decision tree */}
+      <div style={{background:CA,border:"1px solid "+BD,borderRadius:"14px",overflow:"hidden",marginBottom:"8px"}}>
+        <div style={{background:"#f0e8da",padding:"12px 16px",borderBottom:"1px solid "+BD}}>
+          <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK}}>🗺️ Exit Decision Quick Reference</div>
+          <div style={{fontSize:"0.72rem",color:"#8a7560",marginTop:"2px"}}>Ask yourself these questions in order while in a trade</div>
+        </div>
+        <div style={{padding:"16px 18px"}}>
+          {[
+            {q:"Has the contract hit my profit target?",a:"Yes → Sell all or partial. Lock in the gain.",color:GR},
+            {q:"Has the contract hit my stop loss?",a:"Yes → Exit immediately. No exceptions.",color:RD},
+            {q:"Is it within 14 days of expiration with no movement?",a:"Yes → Exit now. Theta will accelerate against you.",color:PU},
+            {q:"Has the contract lost 50% of its premium with no clear catalyst?",a:"Yes → Strongly consider exiting. The setup may have failed.",color:GD},
+            {q:"Has the stock broken below a key support level I was counting on?",a:"Yes → The thesis is invalidated. Exit and reassess.",color:OR},
+          ].map((item,i)=>(
+            <div key={i} style={{display:"flex",gap:"12px",alignItems:"flex-start",padding:"10px 0",borderBottom:i<4?"1px solid "+BD:"none"}}>
+              <div style={{width:"22px",height:"22px",borderRadius:"50%",background:item.color,color:"#fff",fontWeight:"700",fontSize:"0.72rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:"1px"}}>{i+1}</div>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:"700",fontSize:"0.82rem",color:DK,marginBottom:"3px"}}>{item.q}</div>
+                <div style={{fontSize:"0.75rem",color:item.color,fontWeight:"600"}}>{item.a}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <NextBtn label="Next: Expert Tips" onClick={onNext}/>
+    </div>
+  );
+}
+
+// ── Tab 5: Expert Tips ────────────────────────────────────────
+function Tab5() {
+  const [activeExpert, setActiveExpert] = useState("dominique");
+  const expert = EXPERTS.find(e => e.id === activeExpert);
+
+  return (
+    <div className="fu">
+      <DarkCallout eyebrow="👥 Learn from the experts">
+        Our trading experts bring real-world experience to every concept. Each has their own <strong style={{color:"#fff"}}>approach, rules, and perspective</strong>. Use their tips alongside the frameworks in this module.
+      </DarkCallout>
+
+      {/* Expert selector */}
+      <div style={{display:"flex",gap:"10px",marginBottom:"18px",flexWrap:"wrap"}}>
+        {EXPERTS.map(e => (
+          <button key={e.id} onClick={() => setActiveExpert(e.id)} style={{display:"flex",alignItems:"center",gap:"10px",padding:"10px 16px",border:"2px solid "+(activeExpert===e.id?e.color:BD),borderRadius:"12px",background:activeExpert===e.id?"#fffcf7":CA,cursor:"pointer",transition:"all 0.18s",flex:"1",minWidth:"140px"}}>
+            <div style={{width:"32px",height:"32px",borderRadius:"50%",background:e.color,color:"#fff",fontWeight:"700",fontSize:"0.9rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{e.initial}</div>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"700",fontSize:"0.85rem",color:activeExpert===e.id?e.color:DK}}>{e.name}</div>
+              <div style={{fontSize:"0.65rem",color:"#8a7560"}}>{e.role}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Expert content */}
+      <div className="si" key={activeExpert}>
+        {/* Expert header */}
+        <div style={{background:CA,border:"1px solid "+expert.color,borderRadius:"14px",padding:"18px 20px",marginBottom:"14px",borderLeft:"5px solid "+expert.color}}>
+          <div style={{display:"flex",alignItems:"center",gap:"14px",marginBottom:"12px"}}>
+            <div style={{width:"48px",height:"48px",borderRadius:"50%",background:expert.color,color:"#fff",fontWeight:"700",fontSize:"1.2rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{expert.initial}</div>
+            <div>
+              <div style={{fontWeight:"700",fontSize:"1.05rem",color:DK,marginBottom:"2px"}}>{expert.name}</div>
+              <div style={{fontSize:"0.7rem",color:expert.color,fontWeight:"700",letterSpacing:"0.1em",textTransform:"uppercase"}}>{expert.role}</div>
+            </div>
+          </div>
+          <div style={{fontSize:"0.85rem",color:"#5a4535",lineHeight:"1.65"}}>{expert.intro}</div>
+        </div>
+
+        {/* Tips */}
+        <SectionLabel label={`⚡ ${expert.name}'s Key Tips`} sub="The rules and principles that define their trading approach." />
+
+        <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>
+          {expert.tips.map((tip, i) => (
+            <div key={i} style={{background:CA,border:"1px solid "+BD,borderRadius:"12px",padding:"16px 18px",borderLeft:"4px solid "+expert.color}}>
+              <div style={{display:"flex",gap:"12px",alignItems:"flex-start"}}>
+                <div style={{width:"34px",height:"34px",borderRadius:"9px",background:expert.color+"18",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.1rem",flexShrink:0}}>{tip.icon}</div>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:"700",fontSize:"0.9rem",color:DK,marginBottom:"5px"}}>{tip.title}</div>
+                  <div style={{fontSize:"0.8rem",color:"#5a4535",lineHeight:"1.65"}}>{tip.body}</div>
+                </div>
+                <div style={{width:"24px",height:"24px",borderRadius:"50%",background:expert.color,color:"#fff",fontWeight:"700",fontSize:"0.72rem",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{i+1}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <ChecklistBridge/>
+    </div>
+  );
+}
+
+// ── App ───────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab] = useState(0);
+  const TABS = [
+    {label:"Chart Timeframes", icon:"📈"},
+    {label:"Entry Signals",    icon:"⚡"},
+    {label:"Risk Management",  icon:"🛡️"},
+    {label:"Exit Strategy",    icon:"🚪"},
+    {label:"Expert Tips",      icon:"👥"},
+  ];
+  return (
+    <div style={{minHeight:"100vh",background:"#F5F0E8"}}>
+      {/* Topbar */}
+      <div style={{background:DK,padding:"11px 20px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <span style={{fontFamily:"Georgia,serif",fontStyle:"italic",fontSize:"1.2rem",color:"#fff"}}>demystified</span>
+        <span style={{fontSize:"0.6rem",fontWeight:"700",letterSpacing:"0.15em",textTransform:"uppercase",color:"#9a7a55"}}>Options Education</span>
+        <div style={{width:"22px",height:"22px",background:OR,borderRadius:"5px"}}/>
+      </div>
+
+      <div style={{maxWidth:"860px",margin:"0 auto",padding:"22px 16px"}}>
+        {/* Header */}
+        <div style={{marginBottom:"18px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"8px"}}>
+            <a href="#" style={{fontSize:"0.68rem",fontWeight:"700",color:"#8a7560",letterSpacing:"0.06em",textDecoration:"none",display:"flex",alignItems:"center",gap:"4px"}}>← Learning Hub</a>
+            <span style={{color:"#c8b99a",fontSize:"0.68rem"}}>·</span>
+            <span style={{fontSize:"0.68rem",color:"#8a7560"}}>Options 101</span>
+          </div>
+          <div style={{display:"inline-block",background:"#f2eeff",border:"1px solid #d4c5f5",color:PU,fontSize:"0.62rem",fontWeight:"700",letterSpacing:"0.14em",textTransform:"uppercase",padding:"3px 10px",borderRadius:"999px",marginBottom:"8px"}}>
+            🎯 The Setup
+          </div>
+          <h1 style={{fontFamily:"Georgia,serif",fontSize:"clamp(1.7rem,4vw,2.3rem)",color:DK,letterSpacing:"-0.03em",lineHeight:"1.15",marginBottom:"4px"}}>The Setup</h1>
+          <p style={{color:"#8a7560",fontSize:"0.85rem"}}>How to identify, evaluate, and execute a trade from start to finish.</p>
+        </div>
+
+        {/* Tabs */}
+        <div style={{display:"flex",gap:"3px",background:"#e4d8c8",borderRadius:"12px",padding:"3px",marginBottom:"10px"}}>
+          {TABS.map((t,i)=>(
+            <button key={i} onClick={()=>setTab(i)} style={{flex:1,padding:"9px 4px",border:"none",borderRadius:"9px",cursor:"pointer",fontWeight:"700",fontSize:"0.62rem",letterSpacing:"0.02em",transition:"all 0.18s",background:tab===i?"#fff":"transparent",color:tab===i?OR:"#8a7560",boxShadow:tab===i?"0 1px 6px rgba(0,0,0,0.09)":"none",lineHeight:"1.3"}}>
+              <div>{t.icon}</div>
+              <div style={{marginTop:"2px"}}>{t.label}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Progress bar */}
+        <div style={{height:"3px",background:"#e4d8c8",borderRadius:"2px",marginBottom:"20px"}}>
+          <div style={{height:"100%",width:[0,20,40,60,80,100][tab]+"%",background:OR,borderRadius:"2px",transition:"width 0.4s ease"}}/>
+        </div>
+
+        {tab===0 && <Tab1 onNext={()=>setTab(1)}/>}
+        {tab===1 && <Tab2 onNext={()=>setTab(2)}/>}
+        {tab===2 && <Tab3 onNext={()=>setTab(3)}/>}
+        {tab===3 && <Tab4 onNext={()=>setTab(4)}/>}
+        {tab===4 && <Tab5/>}
+
+        <div style={{marginTop:"24px",textAlign:"center",fontSize:"0.65rem",color:"#b0a090",letterSpacing:"0.05em"}}>
+          <span style={{fontFamily:"Georgia,serif",fontStyle:"italic"}}>demystified</span> · For educational purposes only · Not financial advice · Options trading involves significant risk
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
